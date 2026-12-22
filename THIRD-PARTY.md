@@ -11,3 +11,7 @@
 | [Mammoth](https://github.com/mwilliamson/mammoth.js) | 1.8.0 | BSD-2-Clause |
 
 PDF.js must keep `isEvalSupported: false`, as set in `js/`: this version has a known script-injection flaw (CVE-2024-4367) when it is on.
+
+# Fonts in `fonts/`
+
+Inter and Montserrat, both under the SIL Open Font License 1.1. The licence texts are beside them.

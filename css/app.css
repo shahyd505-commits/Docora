@@ -1,3 +1,4 @@
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../fonts/inter-400.woff2) format('woff2')}@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(../fonts/inter-600.woff2) format('woff2')}@font-face{font-family:Montserrat;font-weight:700;font-display:swap;src:url(../fonts/montserrat-700.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#050824);--ink:light-dark(#0a1040,#eef1ff);--soft:light-dark(#4b5280,#aab2dc);--sky:light-dark(#060c3f,#0a1254);--pale:light-dark(#eef1ff,#0e1546);--line:light-dark(#d0d6f5,#2a3478);--card:light-dark(#fff,#141c58);--desk:light-dark(#d9dffa,#02041a);--go:#1f5bff;--goink:#fff;--link:light-dark(#1747d1,#6fd6ff);--focus:light-dark(#1f5bff,#19d3ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -58,3 +59,6 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(480px,calc(100vw - 24p
 @media(max-width:420px){#pageN{display:none}}
 header.band{overflow:clip}
 @media(max-width:700px){#textS{width:46px!important;padding:4px!important;text-align:center;appearance:textfield;-moz-appearance:textfield}#textS::-webkit-inner-spin-button{display:none}#props{gap:4px}#swatches button{width:29px}}
+#install:not([hidden]){display:flex}#offline{display:block;font-size:14px;color:#b9c4ff;margin-top:4px}
+/* the interface itself never zooms; the reader zooms its own pages */
+:not(input){touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

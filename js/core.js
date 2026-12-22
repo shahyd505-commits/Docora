@@ -75,6 +75,13 @@ async function saveFile(name, data) {
     catch (e) { if (e.code !== 'declined') toast(e.code === 'host_unavailable' ? 'This app cannot save files. Open the page in a browser instead.' : e.code === 'rate_limited' ? 'Another save is still open. Finish it, then try again.' : 'Could not save: ' + errText(e), true); }
     return;
   }
+  if (navigator.standalone) { // installed on an iPhone or iPad: the share sheet is the dependable way to save
+    const file = new File([blob], name, { type: { pdf: 'application/pdf', zip: 'application/zip', jpg: 'image/jpeg', txt: 'text/plain' }[name.split('.').pop()] || 'application/octet-stream' });
+    if (navigator.canShare?.({ files: [file] })) try { return await navigator.share({ files: [file] }); } catch (e) {
+      if (e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError' && await ask({ title: 'Your file is ready', text: name, ok: 'Save or share' })) try { return await navigator.share({ files: [file] }); } catch (x) { if (x.name === 'AbortError') return; } else if (e.name === 'NotAllowedError') return;
+    }
+  }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const libs = {};

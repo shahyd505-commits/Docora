@@ -6,6 +6,9 @@ addEventListener('popstate', () => { const v = location.hash.slice(1); if (v ===
 document.addEventListener('click', e => { if (e.target.closest('[data-home]')) go('home'); });
 $('#goScan').onclick = () => { S.id = false; scanWords(); go('scan'); }; $('#goId').onclick = () => { S.id = true; scanWords(); go('scan'); };
 const scanWords = () => { $('#scanTitle').textContent = S.id ? 'Scan an ID card' : 'Scan a document'; $('#scanLead').textContent = S.id ? 'Take the front, then the back. Both sides go on one A4 page.' : 'Lay the paper on a darker surface. The edges are found for you, then shadows and slant are removed.'; $('#scanSize').value = 'a4'; };
+// Keep the interface at one size: iPhones ignore the page setting, and trackpad pinches arrive as Ctrl + wheel.
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 $('#zoomV').onclick = () => setZoom(96 / 72);
 $('#busyStop').onclick = () => { busy.stop = true; $('#busyMsg').textContent = 'Stopping…'; };
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label[tabindex]')) { e.preventDefault(); $('#' + e.target.htmlFor).click(); } });

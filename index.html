@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Docora</title>
 <meta name="claude:search" content="Docora is a PDF reader, document scanner and PDF toolbox in one app. Open and mark up PDFs, sign and fill forms, scan paper from photos with edge detection and text recognition, and merge, split, compress, convert, lock or watermark files. Deep navy with electric blue, cyan and violet, led by the Docora logo. Similar to Adobe Acrobat, CamScanner and Smallpdf. Files stay in the browser.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#060c3f">
 <link rel="icon" type="image/png" sizes="48x48" href="img/icon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -25,6 +25,8 @@
           <button class="btn white big" id="goScan" data-i="scan">Scan paper</button>
         </div>
         <button class="link" id="goId" data-i="id">Scan both sides of an ID card</button>
+        <button class="link" id="install" data-i="save" hidden>Install Docora on this device</button>
+        <small id="offline" role="status" hidden></small>
         <input id="openFile" class="vh" type="file" accept="application/pdf,.pdf,image/*,.docx" multiple>
       </div>
       <img class="art" src="img/docora.webp" width="800" height="806" alt="Docora logo: a letter D made from a folded page inside scanner corners">
@@ -128,5 +130,6 @@
 <script src="js/scan.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/main.js"></script>
+<script src="js/install.js"></script>
 </body>
 </html>
