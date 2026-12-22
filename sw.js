@@ -2,7 +2,7 @@
 // The app's own code is fetched fresh when online, so updates arrive on the next open; the copy kept here is the fallback.
 // Libraries, fonts and pictures rarely change and are served from the copy. When you change one of those, raise FIXED.
 const APP = 'docora-app', FIXED = 'docora-fixed-1';
-const CODE = ['./', 'css/app.css', 'manifest.webmanifest', ...['core', 'viewer', 'scan', 'tools', 'main', 'ocr-worker'].map(f => `js/${f}.js`)];
+const CODE = ['./', 'css/app.css', 'manifest.webmanifest', ...['core', 'viewer', 'scan', 'tools', 'main', 'install', 'ocr-worker'].map(f => `js/${f}.js`)];
 const PARTS = ['lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/pdf-lib.min.js', 'lib/jszip.min.js', 'lib/mammoth.browser.min.js', 'fonts/inter-400.woff2', 'fonts/inter-600.woff2', 'fonts/montserrat-700.woff2', 'img/docora.webp', 'img/icon-48.png', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png', 'img/apple-touch-icon.png'];
 // About 11 MB for text recognition, fetched after the app is already usable
 const READER = ['lib/tesseract.min.js', 'lib/tesseract.worker.min.js', 'lib/tesseract-core-simd-lstm.wasm.js', 'lib/ocr-english.js'];
