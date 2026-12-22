@@ -76,7 +76,7 @@ const FULL = () => [[.02, .02], [.98, .02], [.98, .98], [.02, .98]];
 $('#filters').innerHTML = FILTERS.map(([k, n]) => `<button data-f="${k}" aria-pressed="false">${n}</button>`).join('');
 async function addShots(cs) {
   const at = S.shots.length; busy.show('Finding the page edges');
-  try { let n = 0; for (const c of cs) { await busy.set(n++ / cs.length); let q = null; try { q = findPaper(c); } catch (e) { console.warn(e); } S.shots.push({ src: c, quad: q || FULL(), found: !!q, rot: 0, filter: 'auto', bright: 0, contrast: 0 }); } } finally { busy.hide(); }
+  try { let n = 0; for (const c of cs) { await busy.set(n++ / cs.length); let q = null; try { q = findPaper(c); } catch (e) { console.warn(e); } S.shots.push({ src: c, quad: q || FULL(), found: !!q, rot: 0, filter: pref('filter'), bright: 0, contrast: 0 }); } } finally { busy.hide(); }
   S.cur = at; showShot(S.shots[at]?.found ? 'clean' : 'crop'); if (S.shots[at] && !S.shots[at].found) toast('No clear page edges found. Drag the corners to fit.');
 }
 async function addPhotos(files) { const cs = []; for (const f of files) try { cs.push(await fileCanvas(f)); } catch (e) { toast(errText(e), true); } if (cs.length) { go('scan'); stopCam(); await addShots(cs); } }
@@ -122,12 +122,21 @@ new ResizeObserver(() => { if (!$('#scan').hidden && shot() && !S.stream) drawSt
 async function startCam() {
   try { S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 2560 }, height: { ideal: 1440 } } }); }
   catch (e) { S.stream = null; showShot(); $('#camLive').hidden = true; return toast(e?.name === 'NotFoundError' ? 'No camera found on this device. Add photos instead.' : 'The live camera is not available here. Use Take a photo or Add photos instead.', true); }
-  const v = $('#cam'); v.srcObject = S.stream; S.took = 0; $('#camN').textContent = ''; showShot(); await v.play(); let last = null;
-  const loop = () => { if (!S.stream) return; try { const q = findPaper(v) || null; last = q && last ? q.map((p, i) => Math.hypot(p[0] - last[i][0], p[1] - last[i][1]) < .15 ? [(p[0] + last[i][0]) / 2, (p[1] + last[i][1]) / 2] : p) : q; $('#camEdge').setAttribute('viewBox', `0 0 ${v.videoWidth} ${v.videoHeight}`); $('#camEdge').innerHTML = last ? `<path d="M${last.map(p => [p[0] * v.videoWidth, p[1] * v.videoHeight]).join('L')}Z" fill="#19b5ff" fill-opacity=".25" stroke="#19b5ff" stroke-width="${v.videoWidth / 160}"/>` : ''; } catch { } setTimeout(loop, 180); }; loop();
+  const v = $('#cam'); v.srcObject = S.stream; S.took = 0; S.calm = 0; S.wait = false; S.lastQ = null; $('#camAuto').setAttribute('aria-pressed', pref('auto')); $('#camTorch').setAttribute('aria-pressed', false); $('#camTorch').hidden = !S.stream.getVideoTracks()[0].getCapabilities?.().torch; $('#camN').textContent = ''; showShot(); await v.play(); let last = null;
+  const loop = () => { if (!S.stream) return; try { const q = findPaper(v) || null; last = q && last ? q.map((p, i) => Math.hypot(p[0] - last[i][0], p[1] - last[i][1]) < .15 ? [(p[0] + last[i][0]) / 2, (p[1] + last[i][1]) / 2] : p) : q; autoShot(q); $('#camEdge').setAttribute('viewBox', `0 0 ${v.videoWidth} ${v.videoHeight}`); $('#camEdge').innerHTML = last ? `<path d="M${last.map(p => [p[0] * v.videoWidth, p[1] * v.videoHeight]).join('L')}Z" fill="#19b5ff" fill-opacity=".25" stroke="#19b5ff" stroke-width="${v.videoWidth / 160}"/>` : ''; } catch { } setTimeout(loop, 180); }; loop();
 }
+// Take the picture by itself once the page has been found and held still; then wait for the next page.
+function autoShot(q) {
+  const tip = $('#camTip'), old = S.lastQ; S.lastQ = q; if (!q) { S.calm = 0; S.gone = (S.gone || 0) + 1; if (S.gone > 3) S.wait = false; tip.textContent = 'Point the camera at the page'; return; }
+  S.gone = 0; const move = old ? Math.max(...q.map((p, i) => Math.hypot(p[0] - old[i][0], p[1] - old[i][1]))) : 1; if (S.wait && S.doneQ && Math.max(...q.map((p, i) => Math.hypot(p[0] - S.doneQ[i][0], p[1] - S.doneQ[i][1]))) > .12) S.wait = false;
+  if (!pref('auto')) { tip.textContent = 'Page found. Press the button'; return; } if (S.wait) { tip.textContent = 'Got it. Show the next page, or press Done'; return; }
+  S.calm = move < .025 ? S.calm + 1 : 0; tip.textContent = S.calm ? 'Hold still…' : 'Page found. Hold still'; if (S.calm >= 6) { takeShot(); S.doneQ = q; }
+}
+$('#camAuto').onclick = () => { setPref('auto', !pref('auto')); $('#camAuto').setAttribute('aria-pressed', pref('auto')); };
+$('#camTorch').onclick = async () => { const t = S.stream?.getVideoTracks()[0], on = $('#camTorch').getAttribute('aria-pressed') !== 'true'; try { await t.applyConstraints({ advanced: [{ torch: on }] }); $('#camTorch').setAttribute('aria-pressed', on); } catch { toast('The light is not available on this camera.', true); } };
 function stopCam() { S.stream?.getTracks().forEach(t => t.stop()); S.stream = null; $('#cam').srcObject = null; }
 $('#camLive').onclick = startCam; $('#camMore').onclick = startCam; $('#camDone').onclick = () => { stopCam(); showShot('clean'); };
-$('#camShot').onclick = () => { const v = $('#cam'); if (!v.videoWidth) return; const c = canvasOf(v.videoWidth, v.videoHeight); c.getContext('2d').drawImage(v, 0, 0); const q = findPaper(c); S.shots.push({ src: c, quad: q || FULL(), found: !!q, rot: 0, filter: 'auto', bright: 0, contrast: 0 }); S.cur = S.shots.length - 1; $('#camN').textContent = plural(++S.took, 'page') + ' taken'; v.animate?.([{ opacity: .2 }, { opacity: 1 }], 200); };
+$('#camShot').onclick = takeShot; function takeShot() { if (pref('buzz')) navigator.vibrate?.(30); S.calm = 0; S.wait = true; const v = $('#cam'); if (!v.videoWidth) return; const c = canvasOf(v.videoWidth, v.videoHeight); c.getContext('2d').drawImage(v, 0, 0); const q = findPaper(c); S.shots.push({ src: c, quad: q || FULL(), found: !!q, rot: 0, filter: pref('filter'), bright: 0, contrast: 0 }); S.cur = S.shots.length - 1; $('#camN').textContent = plural(++S.took, 'page') + ' taken'; v.animate?.([{ opacity: .2 }, { opacity: 1 }], 200); }
 if (!navigator.mediaDevices?.getUserMedia) { $('#camLive').hidden = true; $('#camMore').hidden = true; }
 
 // ---------- make the PDF ----------
@@ -148,12 +157,12 @@ async function imagesToPdf(items, { size = 'fit', margin = 0, perPage = 1, read 
   return doc.save();
 }
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`; };
-$('#scanSave').onclick = () => { $('#scanName').value = 'Scan ' + stamp(); if (S.id) $('#scanSize').value = 'id'; $('#scanDlg').showModal(); };
+$('#scanSave').onclick = () => { $('#scanName').value = `${pref('prefix').trim() || 'Scan'} ${stamp()}`; $('#scanSize').value = pref('scanSize'); $('#scanQ').value = pref('scanQ'); $('#scanRead').checked = pref('scanRead'); if (S.id) $('#scanSize').value = 'id'; $('#scanDlg').showModal(); };
 $('#scanDlg form').onsubmit = async () => {
   const size = $('#scanSize').value, id = size === 'id'; busy.show('Making your PDF', true);
   try {
     const bytes = await imagesToPdf(S.shots.map(s => async () => develop(s, 2300)), { size: id ? 'a4' : size, perPage: id ? 2 : 1, idCard: id, read: $('#scanRead').checked, q: { small: .6, good: .82, best: .93 }[$('#scanQ').value] });
-    const d = await addFile(($('#scanName').value.trim() || 'Scan') + '.pdf', bytes); S.shots = []; S.id = false; showShot(); busy.hide(); await openDoc(d); toast(`${plural(d.pages, 'page')}, ${fmtSize(d.size)}. Tap Save to keep it on your device.`);
+    const d = await addFile(($('#scanName').value.trim() || 'Scan') + '.pdf', bytes); S.shots = []; S.id = false; showShot(); busy.hide(); await openDoc(d); toast(`${plural(d.pages, 'page')}, ${fmtSize(d.size)}. Ready to share or save.`);
   } catch (e) { toast(errText(e), true); } finally { busy.hide(); }
 };
 $('#scanReset').onclick = async () => { if (S.shots.length && !await ask({ title: 'Discard these pages?', text: `${plural(S.shots.length, 'scanned page')} will be lost.`, ok: 'Discard', danger: true })) return; S.shots = []; stopCam(); showShot(); };

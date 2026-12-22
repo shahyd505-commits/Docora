@@ -14,5 +14,7 @@
     { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "shortcuts": [{ "name": "Scan paper", "url": "./#scan", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }]
+  "share_target": { "action": "./receive", "method": "POST", "enctype": "multipart/form-data", "params": { "files": [{ "name": "files", "accept": ["application/pdf", ".pdf", "image/*", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"] }] } },
+  "file_handlers": [{ "action": "./", "accept": { "application/pdf": [".pdf"] } }],
+  "shortcuts": [{ "name": "Scan paper", "url": "./#scan", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }, { "name": "Files", "url": "./#files" }, { "name": "Tools", "url": "./#toolbox" }]
 }

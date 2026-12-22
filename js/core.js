@@ -3,17 +3,18 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(1) + ' GB';
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const baseName = n => n.replace(/\.[a-z0-9]{2,5}$/i, '');
 const tick = () => new Promise(r => setTimeout(r));
 const errText = e => String(e?.message || e || 'Something went wrong').slice(0, 240);
 
 const ICON = {
+  extract: '<path d="M13 4H5v16h14v-8M12 12l8-8M14.500 4H20v5.500"/>', home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>', share: '<path d="M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1"/>', star: '<path d="M12 4l2.500 5.200 5.500.7-4 3.900 1 5.700-5-2.800-5 2.800 1-5.700-4-3.900 5.500-.7z"/>', flow: '<path d="M4 6h16M4 10.500h16M4 15h16M4 19.500h9"/>', talk: '<path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/>',
   open: '<path d="M3 7h6l2 2h10v10H3z"/>', scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10"/>', back: '<path d="M15 5l-7 7 7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
   side: '<path d="M4 5h16v14H4zM9 5v14"/>', save: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', undo: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/>', redo: '<path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/>',
-  rotate: '<path d="M19 12a7 7 0 11-2-5M19 3v5h-5"/>', night: '<path d="M19 14A8 8 0 0110 5a8 8 0 109 9z"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  rotate: '<path d="M19 12a7 7 0 11-2-5M19 3v5h-5"/>', night: '<path d="M19 14A8 8 0 0110 5a8 8 0 109 9z"/>', more: '<g fill="currentColor"><circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/></g>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
   select: '<path d="M6 4l12 8-6 1-3 6z"/>', hl: '<path d="M8 13l7-8 4 4-8 7zM8 13l3 3-3 2H5zM4 21h16"/>', ul: '<path d="M7 4v7a5 5 0 0010 0V4M6 20h12"/>', st: '<path d="M4 12h16M16 7c-1-2-7-3-8 0s1 4 4 5 5 2 4 5-7 2-8 0"/>',
   ink: '<path d="M4 18c3-9 6-13 8-12s-4 9-2 10 4-6 6-5-1 5 4 4"/>', text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', sign: '<path d="M4 20h16M5 16l1-4 9-9 3 3-9 9z"/>', note: '<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',
   rect: '<path d="M4 6h16v12H4z"/>', ellipse: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', arrow: '<path d="M5 19L19 5M10 5h9v9"/>', white: '<path d="M4 15l9-10 7 6-8 9H8zM9 10l7 6"/>', redact: '<path d="M4 5h16M4 19h10"/><path fill="currentColor" d="M4 9h16v6H4z"/>', erase: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>', image: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15" cy="9" r="1"/>',
@@ -26,7 +27,7 @@ const fillIcons = r => $$('[data-i]', r).forEach(e => { e.insertAdjacentHTML('af
 
 // ---------- messages ----------
 let toastT;
-function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', bad ? 6000 : 3000); }
+function toast(msg, bad, act) { const t = $('#toast'); t.textContent = msg; if (act) { const b = document.createElement('button'); b.textContent = act.n; b.onclick = () => { t.className = ''; act.f(); }; t.append(b); } t.className = 'show' + (bad ? ' bad' : '') + (act ? ' act' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', bad || act ? 6000 : 3000); }
 const busy = {
   stop: false,
   show(m, cancel) { busy.stop = false; $('#busy').hidden = false; $('#busyMsg').textContent = m; $('#busyBar').style.width = '0'; $('#busyStop').hidden = !cancel; },
@@ -37,7 +38,7 @@ const busy = {
 function ask({ title, text = '', fields = [], ok = 'OK', cancel = 'Cancel', danger }) {
   return new Promise(res => {
     const d = document.createElement('dialog');
-    d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${fields.map(f => `<label for="ask-${f.id}">${esc(f.label)}</label>${f.type === 'area' ? `<textarea id="ask-${f.id}" rows="4">${esc(f.value || '')}</textarea>` : `<input id="ask-${f.id}" type="${f.type || 'text'}" value="${esc(f.value || '')}" autocomplete="off">`}`).join('')}<div class="row end">${cancel ? `<button type="button" class="btn quiet" data-x>${esc(cancel)}</button>` : ''}<button class="btn ${danger ? 'danger' : 'main'}">${esc(ok)}</button></div></form>`;
+    d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${fields.map(f => `<label for="ask-${f.id}">${esc(f.label)}</label>${f.type === 'area' ? `<textarea id="ask-${f.id}" rows="4">${esc(f.value || '')}</textarea>` : f.type === 'select' ? `<select id="ask-${f.id}">${f.options.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select>` : `<input id="ask-${f.id}" type="${f.type || 'text'}" value="${esc(f.value || '')}" autocomplete="off">`}`).join('')}<div class="row end">${cancel ? `<button type="button" class="btn quiet" data-x>${esc(cancel)}</button>` : ''}<button class="btn ${danger ? 'danger' : 'main'}">${esc(ok)}</button></div></form>`;
     document.body.append(d);
     let out = null;
     $('form', d).onsubmit = () => { out = Object.fromEntries(fields.map(f => [f.id, $('#ask-' + f.id, d).value])); };
@@ -57,9 +58,14 @@ const store = {
     } catch { store.db = null; }
   },
   run(mode, f) { return new Promise((ok, no) => { const t = store.db.transaction('files', mode), q = f(t.objectStore('files')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error); }); },
-  async put(d) { const { pdf, history, future, ...rec } = d; if (!store.db) return void mem.set(d.id, rec); try { await store.run('readwrite', s => s.put(rec)); } catch { mem.set(d.id, rec); toast('This browser is out of space, so this file is kept only until you close the page.', true); } },
+  async put(d) { const { pdf, history, future, ...rec } = d; if (!store.db || mem.has(d.id) || (!pref('keep') && !await store.run('readonly', s => s.getKey(d.id)))) return void mem.set(d.id, rec); try { await store.run('readwrite', s => s.put(rec)); } catch { mem.set(d.id, rec); toast('This browser is out of space, so this file is kept only until you close the page.', true); } },
   async get(id) { return mem.get(id) || (store.db ? store.run('readonly', s => s.get(id)) : undefined); },
-  async all() { const a = store.db ? await store.run('readonly', s => s.getAll()) : []; return [...a.filter(d => !mem.has(d.id)), ...mem.values()].sort((a, b) => b.when - a.when); },
+  async patch(id, change) { const d = await store.get(id); if (d) await store.put({ ...d, ...change }); },
+  // The list without the documents themselves, read one at a time so a big library does not fill the memory
+  async all() {
+    const a = []; if (store.db) await store.run('readonly', s => { const r = s.openCursor(); r.onsuccess = () => { const c = r.result; if (c) { const { bytes, imgs, ann, form, ...d } = c.value; a.push(d); c.continue(); } }; });
+    return [...a.filter(d => !mem.has(d.id)), ...mem.values()].sort((a, b) => b.when - a.when);
+  },
   async del(id) { mem.delete(id); if (store.db) await store.run('readwrite', s => s.delete(id)); }
 };
 
@@ -189,7 +195,7 @@ async function bake(d, { relock } = {}) {
       else if (a.t === 'img') { const src = d.imgs[a.img]; imgs[a.img] ||= await (src.startsWith('data:image/png') ? doc.embedPng(src) : doc.embedJpg(src)); pg.drawImage(imgs[a.img], { x: a.x, y: a.y, width: a.W, height: a.H, rotate: degrees(a.rot) }); }
       else if (a.t === 'note') {
         const n = doc.context.obj({ Type: 'Annot', Subtype: 'Text', Rect: [a.x, a.y - 20, a.x + 20, a.y], C: [.48, .17, 1], F: 28, Name: 'Comment', Open: false });
-        n.set(PDFName.of('Contents'), PDFHexString.fromText(a.s)); n.set(PDFName.of('T'), PDFHexString.fromText('Docora')); pg.node.addAnnot(doc.context.register(n));
+        n.set(PDFName.of('Contents'), PDFHexString.fromText(a.s)); n.set(PDFName.of('T'), PDFHexString.fromText(pref('author') || 'Docora')); pg.node.addAnnot(doc.context.register(n));
       }
       else if (a.t === 'redact') { pg.drawRectangle({ ...box(a), color: rgb(0, 0, 0) }); burn.push(+i); }
     }

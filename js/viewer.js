@@ -1,5 +1,5 @@
 // The reader: scrolling pages, search, side panel, mark-up, signatures and form filling.
-const V = { d: null, pdf: null, pages: [], zoom: 1, rot: 0, tool: 'select', color: '#ffd84a', width: 2, size: 14, sel: null, cur: 0, hits: [], hit: -1, gen: 0 };
+const V = { d: null, pdf: null, pages: [], zoom: 1, rot: 0, tool: 'select', color: pref('penColor'), width: pref('penW'), size: 14, sel: null, cur: 0, hits: [], hit: -1, gen: 0 };
 const TOOLS = [['select', 'Select'], ['hl', 'Highlight'], ['ul', 'Underline'], ['st', 'Strike out'], ['ink', 'Draw'], ['text', 'Add text'], ['sign', 'Sign'], ['note', 'Note'], ['image', 'Picture'], ['rect', 'Box'], ['ellipse', 'Oval'], ['arrow', 'Arrow'], ['white', 'White-out'], ['redact', 'Redact']];
 const COLORS = ['#ffd84a', '#7fdc8a', '#7cc7ff', '#ff9ec4', '#e02d2d', '#1657d6', '#10223a'], NAMES = ['Yellow', 'Green', 'Sky', 'Pink', 'Red', 'Blue', 'Ink'];
 const TIPS = { hl: 'Drag across the words to highlight', ul: 'Drag across the words to underline', st: 'Drag across the words to strike out', ink: 'Draw with your finger, pen or mouse', text: 'Tap where the text should go', note: 'Tap where the note should go', rect: 'Drag to draw a box', ellipse: 'Drag to draw an oval', arrow: 'Drag from tail to tip', white: 'Drag to cover an area in white. The words underneath stay in the file; use Redact to remove them', redact: 'Drag over what must go. When you save, that page becomes a picture and the covered content is removed' };
@@ -15,8 +15,8 @@ $('#textS').onchange = e => { V.size = clamp(+e.target.value || 14, 6, 96); e.ta
 
 function setTool(t) {
   if (t === 'sign') return signDialog(); if (t === 'image') return $('#pickPic').click();
-  const old = V.tool; V.tool = t; select(null); $('#pages').dataset.tool = t;
-  if (t !== old) { if (['hl'].includes(t) && COLORS.indexOf(V.color) > 3) V.color = COLORS[0]; if (['ul', 'st', 'ink', 'rect', 'ellipse', 'arrow'].includes(t) && COLORS.indexOf(V.color) < 4) V.color = COLORS[4]; if (t === 'text' && COLORS.indexOf(V.color) < 4) V.color = COLORS[6]; if (TIPS[t]) toast(TIPS[t]); }
+  const old = V.tool; V.tool = t; if (t !== 'select') $('#read').classList.add('marking'); select(null); $('#pages').dataset.tool = t;
+  if (t !== old) { if (['hl'].includes(t) && ![0, 1, 2, 3].includes(COLORS.indexOf(V.color))) V.color = COLORS[0]; if (['ul', 'st', 'ink', 'rect', 'ellipse', 'arrow'].includes(t) && [0, 1, 2, 3].includes(COLORS.indexOf(V.color))) V.color = pref('penColor'); if (t === 'text' && old !== 'text') V.color = COLORS[6]; if (TIPS[t]) toast(TIPS[t]); }
   props();
 }
 function props() {
@@ -39,12 +39,13 @@ async function openDoc(d, tool) {
     for (let i = 1; i <= pdf.numPages; i += 40) { V.pages.push(...await Promise.all(Array.from({ length: Math.min(40, pdf.numPages - i + 1) }, (_, k) => pdf.getPage(i + k))).then(a => a.map(p => ({ p })))); await busy.set(i / pdf.numPages); }
     go('read'); $('#docName').textContent = d.name; $('#pageN').textContent = '/ ' + pdf.numPages; $('#pageI').max = pdf.numPages;
     $('#findBar').hidden = true; $('#findQ').value = '';
-    build(); fitWidth(); setTool(tool || 'select'); sidePanel();
-    gotoPage((tool ? 1 : d.last || 1) - 1);
+    $('#pages').classList.toggle('night', pref('night') && isDark()); $('#read').classList.toggle('marking', !!tool);
+    build(); fitWidth(); if (pref('open') === 'page' && !tool) fitPage(); setTool(tool || 'select'); sidePanel(); pill(); wake();
+    gotoPage((tool || !pref('resume') ? 1 : d.last || 1) - 1);
     d.when = Date.now(); persist();
   } catch (e) { toast(errText(e), true); } finally { busy.hide(); }
 }
-function closeDoc() { if (!V.pdf) return; clearTimeout(saveT); if (V.d) store.put(stripPw(V.d)); io?.disconnect(); V.pdf.destroy(); V.pdf = null; V.pages = []; $('#pages').innerHTML = ''; $('#selbar').hidden = true; V.d = null; }
+function closeDoc() { if (!V.pdf) return; closeFlow(); wakeLock?.release().catch(() => { }); wakeLock = null; clearTimeout(saveT); if (V.d) store.put(stripPw(V.d)); io?.disconnect(); V.pdf.destroy(); V.pdf = null; V.pages = []; $('#pages').innerHTML = ''; $('#selbar').hidden = true; V.d = null; }
 const stripPw = d => { const { pw, ...r } = d; return r; };
 let saveT; function persist() { clearTimeout(saveT); const d = V.d; saveT = setTimeout(() => d && store.put(stripPw(d)), 600); }
 function changed() { persist(); props(); if (sideTab === 'marks') sidePanel(); }
@@ -93,7 +94,7 @@ const fitWidth = () => { const w = Math.max(...V.pages.slice(0, 50).map(g => g.p
 const fitPage = () => { const v = V.pages[V.cur].v1; const i = V.cur; V.zoom = Math.min((scr().clientHeight - 24) / v.height, (scr().clientWidth - 24) / v.width); layout(); repaint(); gotoPage(i); };
 function pageAt(y) { const top = scr().getBoundingClientRect().top + y; let lo = 0, hi = V.pages.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; V.pages[m].el.getBoundingClientRect().bottom < top ? lo = m + 1 : hi = m; } return lo; }
 function gotoPage(i, y = 0) { const g = V.pages[clamp(i, 0, V.pages.length - 1)]; if (g) scr().scrollTop = g.el.offsetTop - 12 + y; }
-scr().addEventListener('scroll', () => { if (!V.pdf) return; const i = pageAt(scr().clientHeight / 3); if (i !== V.cur || !$('#pageI').value) { V.cur = i; V.d.last = i + 1; persist(); $$('#sideBody .thumb').forEach(t => t.toggleAttribute('aria-current', +t.dataset.i === i)); } if (document.activeElement !== $('#pageI')) $('#pageI').value = i + 1; placeSel(); }, { passive: true });
+scr().addEventListener('scroll', () => { if (!V.pdf) return; const i = pageAt(scr().clientHeight / 3); if (i !== V.cur || !$('#pageI').value) { V.cur = i; V.d.last = i + 1; persist(); pill(); $$('#sideBody .thumb').forEach(t => t.toggleAttribute('aria-current', +t.dataset.i === i)); } if (document.activeElement !== $('#pageI')) $('#pageI').value = i + 1; placeSel(); }, { passive: true });
 $('#pageI').onchange = e => { gotoPage(+e.target.value - 1); e.target.blur(); };
 $('#zin').onclick = () => setZoom(V.zoom * 1.2); $('#zout').onclick = () => setZoom(V.zoom / 1.2); $('#zfit').onclick = () => { const i = V.cur; fitWidth(); gotoPage(i); };
 scr().addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = scr().getBoundingClientRect(); setZoom(V.zoom * Math.exp(-e.deltaY * .004), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -323,6 +324,13 @@ $('#saveBtn').onclick = async () => {
   if (red && !await ask({ title: 'Save with redactions?', text: 'Pages with black boxes will be saved as pictures, so what is under the boxes is gone from the saved file. Your original stays here in Recent files.', ok: 'Redact and save' })) return;
   busy.show('Preparing your file'); try { const b = await bake(d, { relock: true }); busy.hide(); await saveFile(baseName(d.name) + (hasWork(d) ? red ? ' redacted' : ' edited' : '') + '.pdf', b); } catch (e) { toast('Could not save: ' + errText(e), true); } finally { busy.hide(); }
 };
+let wakeLock = null; async function wake() { if (pref('awake') && !wakeLock) try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.onrelease = () => { wakeLock = null; }; } catch { } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && V.pdf) wake(); });
+const pill = () => { $('#pill').textContent = `${V.cur + 1} / ${V.pages.length}`; };
+$('#pill').onclick = async () => { const r = await ask({ title: 'Go to page', fields: [{ id: 'n', label: `1 to ${V.pages.length}`, type: 'number', value: V.cur + 1 }], ok: 'Go' }); if (r && +r.n) gotoPage(+r.n - 1); };
+$('#shareBtn').onclick = () => { $(':focus')?.blur(); shareSheet([V.d]); };
+$('#markDone').onclick = () => { setTool('select'); $('#read').classList.remove('marking'); };
+$('#readNav').onclick = e => { const r = e.target.closest('button')?.dataset.r; if (r === 'side') $('#sideBtn').click(); if (r === 'mark') { $('#read').classList.add('marking'); setTool('hl'); } if (r === 'sign') signDialog(); if (r === 'flow') openFlow(); if (r === 'save') $('#saveBtn').click(); };
 $('#menuBtn').onclick = () => { const m = $('#menu'); m.hidden = !m.hidden; if (!m.hidden) $('button', m).focus(); };
 document.addEventListener('click', e => { if (!e.target.closest('#menu,#menuBtn')) $('#menu').hidden = true; });
 $('#menu').onclick = async e => {
