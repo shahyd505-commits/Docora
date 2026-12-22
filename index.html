@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docora</title>
+<meta name="claude:search" content="Docora is a PDF reader, document scanner and PDF toolbox in one app. Open and mark up PDFs, sign and fill forms, scan paper from photos with edge detection and text recognition, and merge, split, compress, convert, lock or watermark files. Deep navy with electric blue, cyan and violet, led by the Docora logo. Similar to Adobe Acrobat, CamScanner and Smallpdf. Files stay in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700&display=swap">
+<link rel="icon" type="image/png" sizes="48x48" href="img/icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<main id="home">
+  <header class="band sky">
+    <div class="wrap hero">
+      <div>
+        <div class="row brandrow"><span class="brand"><img src="img/icon-192.png" width="40" height="40" alt="">Docora</span><claude-header></claude-header></div>
+        <h1>Read, scan and fix your PDFs</h1>
+        <p>Your files stay on this device. Nothing is uploaded.</p>
+        <div class="row">
+          <label class="btn main big" for="openFile" tabindex="0" data-i="open">Open a PDF</label>
+          <button class="btn white big" id="goScan" data-i="scan">Scan paper</button>
+        </div>
+        <button class="link" id="goId" data-i="id">Scan both sides of an ID card</button>
+        <input id="openFile" class="vh" type="file" accept="application/pdf,.pdf,image/*,.docx" multiple>
+      </div>
+      <img class="art" src="img/docora.webp" width="800" height="806" alt="Docora logo: a letter D made from a folded page inside scanner corners">
+    </div>
+  </header>
+  <section class="band"><div class="wrap">
+    <h2>Recent files</h2>
+    <div id="recent"></div>
+    <p class="fine" id="recentNote"></p>
+  </div></section>
+  <section class="band pale"><div class="wrap"><h2>Tools</h2><div id="toolGrid"></div></div></section>
+</main>
+
+<main id="read" hidden>
+  <div class="bar" id="readBar">
+    <button class="ib" data-home aria-label="Back to home" data-i="back"></button>
+    <button class="ib" id="sideBtn" aria-label="Pages, contents and marks" title="Pages, contents and marks" data-i="side"></button>
+    <b id="docName"></b>
+    <span class="grp pageno"><input id="pageI" type="number" min="1" value="1" aria-label="Page number"><span id="pageN"></span></span>
+    <span class="grp zoom"><button class="ib" id="zout" aria-label="Zoom out" data-i="minus"></button><button id="zoomV" class="zv" aria-label="Actual size">100%</button><button class="ib" id="zin" aria-label="Zoom in" data-i="plus"></button><button class="ib" id="zfit" aria-label="Fit width" title="Fit width" data-i="fit"></button></span>
+    <button class="ib" id="findBtn" aria-label="Search" title="Search" data-i="search"></button>
+    <button class="ib" id="menuBtn" aria-label="More" data-i="more"></button>
+    <button class="btn main" id="saveBtn" data-i="save"><span>Save</span></button>
+  </div>
+  <div class="tray">
+    <div id="tools" class="scroll" role="toolbar" aria-label="Mark-up tools"></div>
+    <div id="props">
+      <span id="swatches"></span>
+      <label id="lineBox" for="lineW">Width <input id="lineW" type="range" min="1" max="14" step="1" value="2"></label>
+      <label id="textBox" for="textS">Size <input id="textS" type="number" min="6" max="96" value="14"></label>
+      <button class="ib" id="undo" aria-label="Undo" title="Undo" data-i="undo"></button><button class="ib" id="redo" aria-label="Redo" title="Redo" data-i="redo"></button>
+    </div>
+  </div>
+  <div id="stage">
+    <aside id="side" hidden>
+      <div id="sideTabs" role="tablist"><button role="tab" data-s="pages">Pages</button><button role="tab" data-s="outline">Contents</button><button role="tab" data-s="marks">Marks</button></div>
+      <div id="sideBody"></div>
+    </aside>
+    <div id="scroller" tabindex="0" aria-label="Document"><div id="pages" data-tool="select"></div></div>
+    <div id="findBar" hidden><input id="findQ" type="search" placeholder="Search this file" aria-label="Search this file"><span id="findN" aria-live="polite"></span><button class="ib" id="findPrev" aria-label="Previous match" data-i="up"></button><button class="ib" id="findNext" aria-label="Next match" data-i="down"></button><button class="ib" id="findX" aria-label="Close search" data-i="close"></button></div>
+    <div id="selbox" hidden><span id="grip"></span></div>
+    <div id="selbar" class="pop" hidden><button id="selEdit">Edit</button><button id="selCopy">Copy</button><button id="selDel" data-i="erase">Delete</button></div>
+    <div id="wordbar" class="pop" hidden><button data-w="hl" data-i="hl">Highlight</button><button data-w="ul" aria-label="Underline" data-i="ul"></button><button data-w="st" aria-label="Strike out" data-i="st"></button><button data-w="copy">Copy</button></div>
+    <div id="menu" hidden>
+      <button data-a="tool" data-i="organize">Use in a tool</button><button data-a="page" data-i="number">Fit whole page</button><button data-a="rotate" data-i="rotate">Turn the view</button><button data-a="night" data-i="night">Night reading</button><button data-a="full" data-i="scan">Full screen</button><button data-a="rename" data-i="text">Rename</button><button data-a="print" data-i="print">Print</button><button data-a="info" data-i="note">File details</button>
+    </div>
+  </div>
+  <input id="pickPic" class="vh" type="file" accept="image/*" tabindex="-1" aria-label="Choose a picture">
+</main>
+
+<main id="scan" hidden>
+  <div class="bar"><button class="ib" data-home aria-label="Back to home" data-i="back"></button><b id="scanCount">Scan</b><button class="btn quiet" id="scanReset">Start over</button><button class="btn main" id="scanSave" data-i="check"><span>Make PDF</span></button></div>
+  <input id="addPhotos" class="vh" type="file" accept="image/*" multiple tabindex="-1"><input id="takePhoto" class="vh" type="file" accept="image/*" capture="environment" tabindex="-1">
+  <div id="scanStart">
+    <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M52 24l84-8 16 108-108 8z" fill="#fff"/><path d="M66 46l58-5M65 62l62-5M64 78l66-5M62 94l44-3" stroke="#9db4c4" stroke-width="5"/><path d="M20 40V8h32M148 8h32v32M180 110v32h-32M52 142H20v-32" fill="none" stroke="#19d3ff" stroke-width="6"/></svg>
+    <h1 id="scanTitle">Scan a document</h1><p id="scanLead">Lay the paper on a darker surface. The edges are found for you, then shadows and slant are removed.</p>
+    <div class="row mid"><button class="btn main big" id="camLive" data-i="cam">Use live camera</button><label class="btn white big" for="takePhoto" tabindex="0" data-i="cam">Take a photo</label><label class="btn white big" for="addPhotos" tabindex="0" data-i="image">Add photos</label></div>
+  </div>
+  <div id="scanCam" hidden><video id="cam" playsinline muted></video><svg id="camEdge" preserveAspectRatio="xMidYMid meet"></svg><div class="camrow"><span id="camN"></span><button id="camShot" aria-label="Take picture"></button><button class="btn white" id="camDone">Done</button></div></div>
+  <div id="scanEdit" hidden>
+    <div id="scanStage"><div id="scanWrap"><canvas id="scanView"></canvas><svg id="cropper"></svg></div><canvas id="loupe" width="220" height="220" hidden></canvas></div>
+    <div id="scanSide">
+      <div id="scanModes" class="seg" role="tablist"><button role="tab" data-v="crop">Edges</button><button role="tab" data-v="clean">Clean up</button></div>
+      <div id="cropTools" class="row"><button class="btn quiet" id="autoCrop" data-i="scan">Find edges</button><button class="btn quiet" id="fullCrop" data-i="rect">Whole photo</button></div>
+      <div id="cleanTools"><div id="filters"></div><label for="bright">Brightness</label><input id="bright" type="range" min="-50" max="50" value="0"><label for="contrast">Contrast</label><input id="contrast" type="range" min="-40" max="60" value="0"><button class="btn quiet" id="applyAll">Use on every page</button></div>
+      <div class="row acts"><button class="ib" id="shotTurn" aria-label="Turn page" title="Turn page" data-i="rotate"></button><button class="ib" id="shotLeft" aria-label="Move page earlier" title="Move earlier" data-i="back"></button><button class="ib flipx" id="shotRight" aria-label="Move page later" title="Move later" data-i="back"></button><button class="ib" id="shotDel" aria-label="Delete page" title="Delete page" data-i="erase"></button><button class="btn quiet" id="camMore" data-i="cam">Camera</button></div>
+      <div id="strip"></div>
+    </div>
+  </div>
+</main>
+
+<main id="tool" hidden>
+  <div class="bar"><button class="ib" data-home aria-label="Back to home" data-i="back"></button><b>Tools</b></div>
+  <div class="band sky slimband"><div class="wrap"><h1 id="toolName"></h1><p id="toolSub"></p></div></div>
+  <div class="band"><div class="wrap">
+    <div id="toolMain">
+      <label id="toolEmpty" for="toolPick" tabindex="0"><span data-i="plus"></span><b id="toolHint"></b></label><input id="toolPick" class="vh" type="file" tabindex="-1">
+      <div id="toolRecent"><h3>Or use a recent file</h3><div id="toolRecentList" class="scroll"></div></div>
+      <ul id="toolFiles"></ul>
+      <div id="pgBox" hidden><p id="pgTip"></p><div id="pgPick"><label for="pgRange">Pages</label><input id="pgRange" placeholder="1-3, 5"></div><div id="pgMove" class="row"><button class="btn quiet" data-a="all">Select all</button><button class="btn quiet" data-a="turn" data-i="rotate">Turn</button><button class="btn quiet" data-a="copy" data-i="plus">Duplicate</button><button class="btn quiet" data-a="del" data-i="erase">Remove</button><button class="btn quiet" data-a="flip">Reverse order</button><button class="btn quiet" data-a="reset" data-i="undo">Reset</button></div><div id="pgGrid"></div></div>
+      <div id="toolSet"><div id="toolOpts"></div></div><button class="btn main big" id="toolGo"></button>
+    </div>
+    <div id="toolOut" hidden><div id="outPic"></div><div><h2 id="outName"></h2><p id="outNote"></p><div class="row"><button class="btn main big" id="outSave" data-i="save">Save to device</button><button class="btn quiet big" id="outOpen" data-i="open">Open</button><button class="btn quiet big" id="outMore" data-i="organize">Use in another tool</button></div><button class="link" id="outAgain">Do another file</button><div><textarea id="outText" rows="12" readonly aria-label="Text found"></textarea><button class="btn quiet" id="outCopy">Copy text</button></div></div></div>
+  </div></div>
+</main>
+
+<dialog id="signDlg"><form method="dialog"><h2>Your signature</h2><canvas id="signPad" width="900" height="320" aria-label="Draw your signature here"></canvas>
+  <div class="row"><button type="button" class="ink" data-ink="#10223a" aria-pressed="true" aria-label="Dark ink" style="--c:#10223a"></button><button type="button" class="ink" data-ink="#1657d6" aria-pressed="false" aria-label="Blue ink" style="--c:#1657d6"></button><button type="button" class="btn quiet" id="signClear">Clear</button><label class="btn quiet" for="signPhoto" data-i="image">From a photo</label><input id="signPhoto" class="vh" type="file" accept="image/*" tabindex="-1"></div>
+  <label for="signType">Or type your name</label><input id="signType" autocomplete="off"><div id="signSaved"></div><label class="chk"><input type="checkbox" id="signKeep" checked> Remember on this device</label>
+  <div class="row end"><button class="btn quiet">Cancel</button><button type="button" class="btn main" id="signUse">Place on page</button></div></form></dialog>
+<dialog id="scanDlg"><form method="dialog"><h2>Make a PDF</h2><label for="scanName">Name</label><input id="scanName" autocomplete="off"><label for="scanSize">Page size</label><select id="scanSize"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Same shape as the scan</option><option value="id">ID card: two sides on one A4 page</option></select><label for="scanQ">Quality</label><select id="scanQ"><option value="small">Small file</option><option value="good" selected>Good</option><option value="best">Best</option></select><label class="chk"><input type="checkbox" id="scanRead"> Recognise text so it can be searched (English)</label><div class="row end"><button type="button" class="btn quiet" onclick="this.closest('dialog').close()">Cancel</button><button class="btn main">Make PDF</button></div></form></dialog>
+<dialog id="pickDlg"><form method="dialog"><h2>Use in a tool</h2><div id="pickList"></div><div class="row end"><button class="btn quiet">Cancel</button></div></form></dialog>
+<div id="busy" hidden role="status"><div><p id="busyMsg"></p><div class="track"><i id="busyBar"></i></div><button class="btn quiet" id="busyStop">Stop</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="dropHint" hidden>Drop to open</div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
